@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Final DevOps App</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    h1 { color: #333; }
+    input { padding: 8px; width: 70%; border: 1px solid #ccc; border-radius: 4px; }
+    button { padding: 8px 16px; background: #0077cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #005fa3; }
+    ul { list-style: none; padding: 0; margin-top: 20px; }
+    li { padding: 10px; border-bottom: 1px solid #eee; color: #444; }
+    #status { margin-top: 10px; font-size: 0.9em; color: #888; }
+  </style>
+</head>
+<body>
+  <h1>Items</h1>
+
+  <div>
+    <input type="text" id="itemInput" placeholder="שם ה-item" />
+    <button onclick="addItem()">הוסף</button>
+  </div>
+
+  <p id="status"></p>
+  <ul id="itemsList"></ul>
+
+  <script>
+    const API = window.BACKEND_URL || 'http://localhost:3005';
+
+    async function loadItems() {
+      try {
+        const res = await fetch(`${API}/items`);
+        const items = await res.json();
+        const list = document.getElementById('itemsList');
+        list.innerHTML = items.map(i => `<li>${i.name}</li>`).join('');
+        document.getElementById('status').textContent = '';
+      } catch {
+        document.getElementById('status').textContent = 'שגיאה בטעינת items';
+      }
+    }
+
+    async function addItem() {
+      const input = document.getElementById('itemInput');
+      const name = input.value.trim();
+      if (!name) return;
+      try {
+        await fetch(`${API}/items`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        input.value = '';
+        loadItems();
+      } catch {
+        document.getElementById('status').textContent = 'שגיאה בהוספת item';
+      }
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
