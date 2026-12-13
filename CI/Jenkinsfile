@@ -22,25 +22,31 @@ pipeline {
             }
         }
 
-        stage('Build & Push Backend') {
-            steps {
-                sh '''
-                    docker build -t $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER ./app/backend
-                    docker push $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER
-                    docker tag $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$BACKEND_IMAGE:latest
-                    docker push $DOCKERHUB_USER/$BACKEND_IMAGE:latest
-                '''
-            }
-        }
+        stage('Build & Push') {
+            parallel {
 
-        stage('Build & Push Frontend') {
-            steps {
-                sh '''
-                    docker build -t $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER ./app/frontend
-                    docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER
-                    docker tag $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
-                    docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
-                '''
+                stage('Backend') {
+                    steps {
+                        sh '''
+                            docker build -t $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER ./app/backend
+                            docker push $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER
+                            docker tag $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$BACKEND_IMAGE:latest
+                            docker push $DOCKERHUB_USER/$BACKEND_IMAGE:latest
+                        '''
+                    }
+                }
+
+                stage('Frontend') {
+                    steps {
+                        sh '''
+                            docker build -t $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER ./app/frontend
+                            docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER
+                            docker tag $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+                            docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+                        '''
+                    }
+                }
+
             }
         }
 
