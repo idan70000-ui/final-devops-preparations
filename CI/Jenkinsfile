@@ -2,9 +2,10 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "final-devops-app"
         DOCKERHUB_USER = credentials('dockerhub-user')
         DOCKERHUB_PASS = credentials('dockerhub-pass')
+        BACKEND_IMAGE = "final-devops-backend"
+        FRONTEND_IMAGE = "final-devops-frontend"
     }
 
     stages {
@@ -15,20 +16,31 @@ pipeline {
             }
         }
 
-        stage('Build') {
+        stage('Login') {
             steps {
-                sh "docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER} ./app"
+                sh 'echo $DOCKERHUB_PASS | docker login -u $DOCKERHUB_USER --password-stdin'
             }
         }
 
-        stage('Push') {
+        stage('Build & Push Backend') {
             steps {
-                sh """
-                    echo ${DOCKERHUB_PASS} | docker login -u ${DOCKERHUB_USER} --password-stdin
-                    docker push ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER}
-                    docker tag ${DOCKERHUB_USER}/${IMAGE_NAME}:${BUILD_NUMBER} ${DOCKERHUB_USER}/${IMAGE_NAME}:latest
-                    docker push ${DOCKERHUB_USER}/${IMAGE_NAME}:latest
-                """
+                sh '''
+                    docker build -t $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER ./app/backend
+                    docker push $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER
+                    docker tag $DOCKERHUB_USER/$BACKEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$BACKEND_IMAGE:latest
+                    docker push $DOCKERHUB_USER/$BACKEND_IMAGE:latest
+                '''
+            }
+        }
+
+        stage('Build & Push Frontend') {
+            steps {
+                sh '''
+                    docker build -t $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER ./app/frontend
+                    docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER
+                    docker tag $DOCKERHUB_USER/$FRONTEND_IMAGE:$BUILD_NUMBER $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+                    docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+                '''
             }
         }
 
