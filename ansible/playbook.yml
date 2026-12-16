@@ -1,0 +1,47 @@
+---
+- name: Setup app server
+  hosts: app_servers
+  become: false
+
+  vars:
+    app_dir: "{{ playbook_dir }}/../app"
+    dockerhub_user: "idannadler"
+
+  tasks:
+
+    - name: Check Docker is installed
+      command: docker --version
+      register: docker_version
+      changed_when: false
+
+    - name: Print Docker version
+      debug:
+        msg: "Docker version: {{ docker_version.stdout }}"
+
+    - name: Pull latest backend image
+      command: docker pull {{ dockerhub_user }}/final-devops-backend:latest
+
+    - name: Pull latest frontend image
+      command: docker pull {{ dockerhub_user }}/final-devops-frontend:latest
+
+    - name: Stop existing containers
+      command: docker compose down
+      args:
+        chdir: "{{ app_dir }}"
+      ignore_errors: true
+
+    - name: Start app with docker compose
+      command: docker compose up -d
+      args:
+        chdir: "{{ app_dir }}"
+
+    - name: Show running containers
+      command: docker compose ps
+      args:
+        chdir: "{{ app_dir }}"
+      register: compose_status
+      changed_when: false
+
+    - name: Print container status
+      debug:
+        msg: "{{ compose_status.stdout }}"
